@@ -1,0 +1,238 @@
+{% extends "organizador/base.html" %}
+{% load static %}
+{% block titulo %}Recicla Comuna 4 - Registro de Asistencia{% endblock%}
+{% block cuerpo %}
+<link rel="stylesheet" href="{% static 'organizador/css/estilos.css' %}">
+<link rel="stylesheet" href="{% static 'organizador/css/estilos asistencia.css' %}">
+
+{% include 'organizador/header.html' %}
+<main>
+  <div class="wrapper">
+    <div class="form-container">
+      <h1>Registro de Asistencia</h1>
+
+      <!-- Selector de jornada -->
+      <div class="card">
+        <h2>Seleccionar Jornada</h2>
+        <form method="GET" action="">
+          <select id="jornada" name="jornada" required>
+            <option value="">-- Selecciona una jornada --</option>
+            {% for j in jornadas %}
+            <option value="{{ j.id_jornada }}">{{ j.titulo }} - {{ j.fecha }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit">Cargar Inscritos</button>
+        </form>
+      </div>
+
+      <!-- Lista de inscritos y observaciones -->
+      {% if observaciones %}
+      <div class="card">
+        <h2>Inscritos en la Jornada</h2>
+        <table class="tabla-inscritos">
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Correo</th>
+              <th>Estado Actual</th>
+              <th>Observación</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in observaciones %}
+            <tr>
+              <td>{{ item.usuario.nombre }} {{ item.usuario.apellido }}</td>
+              <td>{{ item.usuario.correo }}</td>
+              <td>
+                {% if item.observacion %}
+                  <span class="badge badge-{{ item.observacion.tipo }}">
+                    {{ item.observacion.get_tipo_display }}
+                  </span>
+                {% else %}
+                  <span class="badge badge-pendiente">Pendiente</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if item.observacion %}
+                  {{ item.observacion.observacion|default:"Sin observaciones" }}
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+              <td>
+                {% if item.puede_registrar %}
+                  <form method="POST" class="form-observacion">
+                    {% csrf_token %}
+                    <input type="hidden" name="inscripcion_id" value="{{ item.inscripcion.id }}">
+                    
+                    <select name="asistencia" class="select-asistencia" required>
+                      <option value="presente">Asistió</option>
+                      <option value="tarde">Llegó tarde</option>
+                      <option value="ausente">Ausente sin justificar</option>
+                    </select>
+                    
+                    <input type="text" name="observaciones" placeholder="Observaciones (opcional)" class="input-observacion">
+                    
+                    <button type="submit" class="btn-guardar">Guardar</button>
+                  </form>
+                {% else %}
+                  <span class="texto-bloqueado">⚠️ Registro cerrado (24h)</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+
+      <!-- Leyenda de puntos -->
+      <div class="card info-puntos">
+        <h3>📊 Sistema de Puntos</h3>
+        <ul>
+          <li><span class="punto positivo">+10 puntos</span> - Asistió</li>
+          <li><span class="punto parcial">+5 puntos</span> - Llegó tarde</li>
+          <li><span class="punto neutro">0 puntos</span> - Ausente justificado</li>
+          <li><span class="punto negativo">-5 puntos</span> - Ausente sin justificación</li>
+        </ul>
+        <p class="nota">⚠️ Las observaciones solo pueden registrase durante el evento o hasta 24 horas después.</p>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+{% include 'organizador/footer.html' %}
+
+<style>
+.tabla-inscritos {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+.tabla-inscritos th, .tabla-inscritos td {
+    border-bottom: 1px solid #ddd;
+    padding: 10px;
+    text-align: left;
+    font-size: 0.9rem;
+}
+
+.tabla-inscritos th {
+    background-color: #f5f5f5;
+    font-weight: 600;
+}
+
+.form-observacion {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+}
+
+.select-asistencia {
+    padding: 5px;
+    border-radius: 4px;
+    border: 1px solid #ddd;
+}
+
+.input-observacion {
+    padding: 5px;
+    border-radius: 4px;
+    border: 1px solid #ddd;
+    width: 150px;
+}
+
+.btn-guardar {
+    padding: 5px 10px;
+    background-color: #38a169;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.btn-guardar:hover {
+    background-color: #2f855a;
+}
+
+.badge {
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: bold;
+}
+
+.badge-presente { background-color: #c6f6d5; color: #22543d; }
+.badge-llegada_tarde { background-color: #feebc8; color: #744210; }
+.badge-ausente_justificado { background-color: #e2e8f0; color: #2d3748; }
+.badge-ausente_sin_justificar { background-color: #fed7d7; color: #742a2a; }
+.badge-pendiente { background-color: #fef3c7; color: #92400e; }
+
+.info-puntos {
+    background-color: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    margin-top: 20px;
+}
+
+.info-puntos ul {
+    list-style: none;
+    padding: 0;
+}
+
+.info-puntos li {
+    margin: 8px 0;
+}
+
+.punto {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: bold;
+}
+
+.punto.positivo { background-color: #c6f6d5; color: #22543d; }
+.punto.parcial { background-color: #feebc8; color: #744210; }
+.punto.neutro { background-color: #e2e8f0; color: #2d3748; }
+.punto.negativo { background-color: #fed7d7; color: #742a2a; }
+
+.nota {
+    font-size: 0.85rem;
+    color: #e53e3e;
+    margin-top: 10px;
+}
+
+.texto-bloqueado {
+    color: #e53e3e;
+    font-size: 0.85rem;
+}
+</style>
+
+<script>
+const openSidebarBtn = document.getElementById('openSidebar');
+const closeSidebarBtn = document.getElementById('closeSidebar');
+const sidebar = document.getElementById('sidebar');
+const mainContent = document.getElementById('mainContent');
+
+function openSidebar() {
+    sidebar.classList.add('active');
+    mainContent.style.transform = 'translateX(260px)';
+}
+function closeSidebar() {
+    sidebar.classList.remove('active');
+    mainContent.style.transform = 'translateX(0)';
+}
+
+openSidebarBtn.addEventListener('click', () => {
+    if(sidebar.classList.contains('active')) closeSidebar();
+    else openSidebar();
+});
+
+if(closeSidebarBtn) closeSidebarBtn.addEventListener('click', closeSidebar);
+
+// Submenú toggle
+document.querySelectorAll('.submenu-toggle').forEach(toggle => {
+    toggle.parentElement.classList.toggle('active');
+});
+</script>
+
+{% endblock %}

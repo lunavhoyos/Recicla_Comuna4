@@ -1,0 +1,67 @@
+{% extends "residente/base.html" %}
+{% load static %}
+
+{% block titulo %}Jornadas disponibles{% endblock %}
+
+{% block cuerpo %}
+<link rel="stylesheet" href="{% static 'residente/css/estilos_residentes.css' %}">
+<link rel="stylesheet" href="{% static 'residente/css/listaj.css' %}">
+
+{% include "residente/header.html" %}
+<main class="page-container">
+    <h1>📅 Jornadas de Reciclaje</h1>
+
+    {% if jornadas %}
+        <ul class="lista-jornadas">
+            {% for j in jornadas %}
+    <li class="jornada-item">
+        <h2>{{ j.titulo }}</h2>
+        <p><strong>Fecha:</strong> {{ j.fecha }}</p>
+        <p><strong>Hora:</strong> {{ j.hora }}</p>
+        <p><strong>Barrio:</strong> {{ j.barrio }}</p>
+        
+        <!-- Información de cupo -->
+        <div class="cupo-mini">
+            <span><strong>Cupo:</strong> {{ j.cupo_disponible }}/{{ j.cupo_maximo }} disponible(s)</span>
+            {% if j.esta_llena %}
+                <span class="cupo-lleno-badge">LLENA</span>
+            {% endif %}
+        </div>
+        
+        <a href="{% url 'residente_ver_jornada' j.id_jornada %}" class="btn-ver">
+            Ver detalles
+        </a>
+    </li>
+{% endfor %}
+
+
+    {% else %}
+        {% if mensaje_vacio %}
+            <p class="mensaje-info">{{ mensaje_vacio }}</p>
+        {% else %}
+            <p>No hay jornadas disponibles en este momento.</p>
+        {% endif %}
+    {% endif %}
+</main>
+{% include "residente/footer.html" %}
+
+<style>
+.cupo-mini {
+    margin: 8px 0;
+    padding: 5px;
+    background-color: #f0f0f0;
+    border-radius: 4px;
+    font-size: 0.9rem;
+}
+
+.cupo-lleno-badge {
+    background-color: #e53e3e;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    margin-left: 8px;
+}
+</style>
+{% endblock %}

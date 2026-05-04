@@ -1,0 +1,305 @@
+{% extends "organizador/base.html" %}
+{% load static %}
+{% block titulo %}Gestión de Recompensas{% endblock %}
+
+{% block cabeza_extra %}
+   <link rel="stylesheet" href="{% static 'organizador/css/estilos.css' %}">
+    <link rel="stylesheet" href="{% static 'organizador/css/estilos recompensa.css' %}">
+{% endblock %}
+
+{% block cuerpo %}
+{% include 'organizador/header.html' %}
+
+<main>
+  <div class="wrapper">
+    <div class="left-panel">
+      <h1 class="titulo">🎁 Gestión de Recompensas</h1>
+      <p class="descripcion">
+        Crea y administra las recompensas disponibles para los residentes.
+      </p>
+    </div>
+
+    <div class="form-container">
+      <h2>Crear Nueva Recompensa</h2>
+      <form id="formRecompensa">
+        <div class="campo">
+          <label for="nombre">🏷️ Nombre:</label>
+          <input type="text" id="nombre" name="nombre" required>
+        </div>
+        <div class="campo">
+          <label for="puntos">💰 Puntos necesarios:</label>
+          <input type="number" id="puntos" name="puntos" min="1" required>
+        </div>
+        <div class="campo">
+          <label for="categoria">📂 Categoría:</label>
+          <select id="categoria" name="categoria" required>
+            <option value="Accesorios">Accesorios</option>
+            <option value="Hogar">Hogar</option>
+            <option value="Ropa">Ropa</option>
+            <option value="Herramientas">Herramientas</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="stock">📦 Stock:</label>
+          <input type="number" id="stock" name="stock" min="0" value="10" required>
+        </div>
+        <div class="campo">
+          <label for="descripcion">📝 Descripción:</label>
+          <textarea id="descripcion" name="descripcion" required></textarea>
+        </div>
+        <div class="campo">
+          <label for="imagen_url">🖼️ URL de imagen (opcional):</label>
+          <input type="url" id="imagen_url" name="imagen_url" placeholder="https://...">
+        </div>
+        <div style="display:flex; gap:10px; justify-content:center; margin-top:20px;">
+          <button type="button" onclick="formRecompensa.reset()" style="background:#666; color:white; padding:10px 20px; border:none; border-radius:5px;">❌ Limpiar</button>
+          <button type="submit" style="background:#4CAF50; color:white; padding:10px 20px; border:none; border-radius:5px;">✅ Crear Recompensa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="wrapper-historial" style="margin-top:30px;">
+    <div class="form-container">
+      <h2>📜 Recompensas Creadas</h2>
+      <div id="mensaje-feedback" style="display:none; padding:10px; margin-bottom:15px; border-radius:5px;"></div>
+      <table id="tablaRecompensas" style="width:100%; border-collapse:collapse; display:none;">
+        <thead style="background:#2d3e50; color:white;">
+          <tr>
+            <th style="padding:12px; text-align:left;">Nombre</th>
+            <th style="padding:12px; text-align:left;">Categoría</th>
+            <th style="padding:12px; text-align:right;">Puntos</th>
+            <th style="padding:12px; text-align:right;">Stock</th>
+            <th style="padding:12px; text-align:center;">Estado</th>
+            <th style="padding:12px; text-align:center;">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="listaRecompensas"></tbody>
+      </table>
+      <p id="sin-recompensas" style="text-align:center; color:#666; padding:20px;">Cargando...</p>
+    </div>
+  </div>
+
+  <div class="wrapper-historial" style="margin-top:30px;">
+    <div class="form-container">
+      <h2>📋 Historial de Canjes</h2>
+      <table id="tablaCanjes" style="width:100%; border-collapse:collapse; display:none;">
+        <thead style="background:#2d3e50; color:white;">
+          <tr>
+            <th style="padding:12px; text-align:left;">Fecha</th>
+            <th style="padding:12px; text-align:left;">Usuario</th>
+            <th style="padding:12px; text-align:left;">Recompensa</th>
+            <th style="padding:12px; text-align:left;">Categoría</th>
+            <th style="padding:12px; text-align:right;">Puntos</th>
+          </tr>
+        </thead>
+        <tbody id="listaCanjes"></tbody>
+      </table>
+      <p id="sin-canjes" style="text-align:center; color:#666; padding:20px;">Cargando...</p>
+    </div>
+  </div>
+</main>
+
+{% include 'organizador/footer.html' %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const sidebar = document.getElementById("sidebar");
+  const openBtn = document.getElementById("openSidebar");
+  const closeBtn = document.getElementById("closeSidebar");
+  const overlay = document.getElementById("overlay");
+
+  const openSidebar = () => {
+    sidebar?.classList.add("activo");
+    document.body.classList.add("sidebar-open");
+    openBtn?.setAttribute("aria-expanded", "true");
+    sidebar?.setAttribute("aria-hidden", "false");
+    overlay?.setAttribute("aria-hidden", "false");
+  };
+  const closeSidebar = () => {
+    sidebar?.classList.remove("activo");
+    document.body.classList.remove("sidebar-open");
+    openBtn?.setAttribute("aria-expanded", "false");
+    sidebar?.setAttribute("aria-hidden", "true");
+    overlay?.setAttribute("aria-hidden", "true");
+  };
+
+  openBtn?.addEventListener("click", (e) => { e.stopPropagation(); sidebar?.classList.contains("activo") ? closeSidebar() : openSidebar(); });
+  closeBtn?.addEventListener("click", (e) => { e.stopPropagation(); closeSidebar(); });
+  overlay?.addEventListener("click", closeSidebar);
+
+  document.querySelectorAll(".has-submenu > a").forEach(anchor => {
+    anchor.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const parent = anchor.parentElement;
+      const sm = parent?.querySelector(".submenu");
+      if (!parent || !sm) return;
+      sm.classList.toggle("activo");
+      parent.classList.toggle("open");
+    });
+  });
+
+  const form = document.getElementById("formRecompensa");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const formData = {
+      nombre: document.getElementById("nombre").value,
+      puntos: document.getElementById("puntos").value,
+      categoria: document.getElementById("categoria").value,
+      stock: document.getElementById("stock").value,
+      descripcion: document.getElementById("descripcion").value,
+      imagen_url: document.getElementById("imagen_url").value,
+      activa: true
+    };
+
+    try {
+      const response = await fetch("/api/recompensa/crear/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData)
+      });
+      const result = await response.json();
+      
+      const feedback = document.getElementById("mensaje-feedback");
+      if (response.ok) {
+        feedback.textContent = "✅ Recompensa creada exitosamente";
+        feedback.style.background = "#d4edda";
+        feedback.style.color = "#155724";
+        feedback.style.display = "block";
+        form.reset();
+        cargarRecompensas();
+      } else {
+        feedback.textContent = "❌ Error: " + result.error;
+        feedback.style.background = "#f8d7da";
+        feedback.style.color = "#721c24";
+        feedback.style.display = "block";
+      }
+      setTimeout(() => feedback.style.display = "none", 4000);
+    } catch (error) {
+      console.error("Error:", error);
+    }
+  });
+
+  async function cargarRecompensas() {
+    try {
+      const response = await fetch("/api/recompensas/admin/");
+      const data = await response.json();
+      const tbody = document.getElementById("listaRecompensas");
+      const tabla = document.getElementById("tablaRecompensas");
+      const sinDatos = document.getElementById("sin-recompensas");
+
+      if (data.recompensas && data.recompensas.length > 0) {
+        tbody.innerHTML = data.recompensas.map(r => `
+          <tr style="border-bottom:1px solid #ddd;">
+            <td style="padding:10px;">${r.nombre}</td>
+            <td style="padding:10px;">${r.categoria}</td>
+            <td style="padding:10px; text-align:right;">${r.puntos}</td>
+            <td style="padding:10px; text-align:right;">${r.stock}</td>
+            <td style="padding:10px; text-align:center;">
+              <span style="padding:4px 8px; border-radius:12px; background:${r.activa ? '#d4edda' : '#f8d7da'}; color:${r.activa ? '#155724' : '#721c24'};">
+                ${r.activa ? 'Activa' : 'Inactiva'}
+              </span>
+            </td>
+            <td style="padding:10px; text-align:center;">
+              <button onclick="toggleActiva(${r.id}, ${!r.activa})" style="padding:4px 8px; cursor:pointer; border:none; border-radius:4px; background:${r.activa ? '#ffc107' : '#28a745'}; color:white;">
+                ${r.activa ? 'Desactivar' : 'Activar'}
+              </button>
+            </td>
+          </tr>
+        `).join("");
+        tabla.style.display = "table";
+        sinDatos.style.display = "none";
+      } else {
+        tabla.style.display = "none";
+        sinDatos.textContent = "No hay recompensas creadas.";
+        sinDatos.style.display = "block";
+      }
+    } catch (error) {
+      console.error("Error cargando recompensas:", error);
+    }
+  }
+
+  window.toggleActiva = async function(id, nuevoEstado) {
+    try {
+      const response = await fetch(`/api/recompensa/${id}/actualizar/`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ activa: nuevoEstado })
+      });
+      if (response.ok) cargarRecompensas();
+    } catch (error) {
+      console.error("Error:", error);
+    }
+  };
+
+  async function cargarHistorialCanjes() {
+    try {
+      const response = await fetch("/api/todos-los-canjes/");
+      const data = await response.json();
+      const tbody = document.getElementById("listaCanjes");
+      const tabla = document.getElementById("tablaCanjes");
+      const sinDatos = document.getElementById("sin-canjes");
+
+      if (data.canjes && data.canjes.length > 0) {
+        tbody.innerHTML = data.canjes.map(c => `
+          <tr style="border-bottom:1px solid #ddd;">
+            <td style="padding:10px;">${new Date(c.fecha_canje).toLocaleDateString()}</td>
+            <td style="padding:10px;">${c.usuario_nombre} ${c.usuario_apellido}</td>
+            <td style="padding:10px;">${c.recompensa_nombre}</td>
+            <td style="padding:10px;">${c.recompensa_categoria}</td>
+            <td style="padding:10px; text-align:right;">${c.puntos_utilizados}</td>
+          </tr>
+        `).join("");
+        tabla.style.display = "table";
+        sinDatos.style.display = "none";
+      } else {
+        tabla.style.display = "none";
+        sinDatos.textContent = "No hay canjes registrados.";
+        sinDatos.style.display = "block";
+      }
+    } catch (error) {
+      console.error("Error cargando canjes:", error);
+    }
+  }
+
+  cargarRecompensas();
+  cargarHistorialCanjes();
+});
+
+const openSidebarBtn = document.getElementById("openSidebar");
+const closeSidebarBtn = document.getElementById("closeSidebar");
+const sidebar = document.getElementById("sidebar");
+const mainContent = document.getElementById("mainContent");
+
+function openSidebar() {
+    sidebar.classList.add("active");
+    mainContent.style.transform = "translateX(260px)";
+}
+function closeSidebar() {
+    sidebar.classList.remove("active");
+    mainContent.style.transform = "translateX(0)";
+}
+
+openSidebarBtn?.addEventListener("click", () => {
+    if(sidebar.classList.contains("active")) closeSidebar();
+    else openSidebar();
+});
+closeSidebarBtn?.addEventListener("click", closeSidebar);
+
+document.querySelectorAll(".submenu-toggle").forEach(toggle => {
+    toggle.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggle.parentElement.classList.toggle("active");
+    });
+});
+
+document.addEventListener("click", (e) => {
+  document.querySelectorAll("aside, header").forEach(container => {
+    if (!container.contains(e.target)) {
+      container.querySelectorAll(".submenu").forEach(sm => sm.classList.remove("active"));
+    }
+  });
+});
+</script>
+{% endblock %}

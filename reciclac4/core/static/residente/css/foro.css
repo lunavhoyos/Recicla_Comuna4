@@ -1,0 +1,80 @@
+/* =====================================================
+   🌍 VARIABLES Y RESET
+   ===================================================== */
+ * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --primary: #2ECC71;
+    --secondary: #27AE60;
+    --dark: #1E5631;
+    --light: white;
+    --muted: #6b7280;
+    --radius: 14px;
+    --bg-1: #eaf9f8;
+    --bg-2: #eef9ec;
+    --accent: #F1C40F;
+    --bg-body: #ffffff;
+    --bg-card: #ffffff;
+    --text-main: #111827;
+    --text-secondary: #4b5563;
+    --text-primary: #111827;
+    --border-color: #e5e7eb;
+    --shadow: rgba(0, 0, 0, 0.08);
+    --header-bg: rgba(255,255,255,0.95);
+    --accent-green: #22c55e;
+    --accent-green-dark: #16a34a;
+    --accent-green-bg: #dcfce7;
+    --btn-primary-bg: #22c55e;
+    --btn-primary-text: #ffffff;
+    --input-bg: #ffffff;
+  }
+
+  [data-theme="dark"] {
+    --bg-body: #0f1117;
+    --bg-card: #1a1f2e;
+    --text-main: #e2e8f0;
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --border-color: #2d3148;
+    --shadow: rgba(0, 0, 0, 0.3);
+    --header-bg: rgba(20, 23, 34, 0.95);
+    --bg-1: #141722;
+    --bg-2: #1a1f2e;
+    --accent-green: #22c55e;
+    --accent-green-dark: #16a34a;
+    --accent-green-bg: #0d2e1a;
+    --btn-primary-bg: #16a34a;
+    --input-bg: #1a1f2e;
+  }
+
+body {
+  font-family: 'Poppins', sans-serif;
+  background: var(--bg-body);
+  overflow-y: auto;
+  color: var(--text-main);
+ }
+
+
+/* ==============================
+   🔹 MENÚ SUPERIOR
+   ============================== */
+.menu-superior {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  background: var(--header-bg);
+  box-shadow: 0 4px 12px var(--shadow);
+  z-index: 1200;
+}
+
+/* izquierda: hamburguesa + logo */
+.menu-superior .header-left {
+  display:flex;
+  align-items:center;
+  gap:10px;
+}

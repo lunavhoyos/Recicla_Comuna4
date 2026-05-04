@@ -1,0 +1,218 @@
+{% extends "organizador/base.html" %}
+{% load static %}
+{% block titulo %}Participantes - {{ jornada.titulo }}{% endblock %}
+{% block cuerpo %}
+<link rel="stylesheet" href="{% static 'organizador/css/estilos.css' %}">
+<link rel="stylesheet" href="{% static 'organizador/css/estilos asistencia.css' %}">
+
+{% include 'organizador/header.html' %}
+<main>
+  <div class="wrapper">
+    <div class="form-container">
+      <h1>👥 Participantes de la Jornada</h1>
+      <h2>{{ jornada.titulo }}</h2>
+      <p><strong>Fecha:</strong> {{ jornada.fecha }} | <strong>Hora:</strong> {{ jornada.hora }}</p>
+      <p><strong>Dirección:</strong> {{ jornada.direccion }} | <strong>Barrio:</strong> {{ jornada.barrio }}</p>
+
+      <!-- Información de cupo -->
+      <div class="cupo-info">
+        <p><strong>Cupo máximo:</strong> {{ jornada.cupo_maximo }}</p>
+        <p><strong>Inscripciones:</strong> {{ jornada.inscripciones_count }}</p>
+        <p><strong>Cupo disponible:</strong> {{ jornada.cupo_disponible }}</p>
+        <p><strong>Estado:</strong> {{ jornada.estado }}</p>
+      </div>
+
+      <!-- Lista de participantes -->
+      {% if participantes %}
+      <div class="card">
+        <h2>Lista de Participantes</h2>
+        <table class="tabla-participantes">
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Correo</th>
+              <th>Fecha Inscripción</th>
+              <th>Estado Asistencia</th>
+              <th>Observación</th>
+              <th>Puntos</th>
+              <th>Registrar Asistencia</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in participantes %}
+            <tr>
+              <td>{{ p.usuario.nombre }} {{ p.usuario.apellido }}</td>
+              <td>{{ p.usuario.correo }}</td>
+              <td>{{ p.inscripcion.fecha_inscripcion|date:"d/m/Y H:i" }}</td>
+              <td>
+                {% if p.observacion %}
+                  <span class="badge badge-{{ p.observacion.tipo }}">
+                    {{ p.observacion.get_tipo_display }}
+                  </span>
+                {% else %}
+                  <span class="badge badge-pendiente">Pendiente</span>
+                {% endif %}
+              </td>
+              <td>{{ p.observacion.observacion|default:"-" }}</td>
+              <td>
+                {% if p.observacion %}
+                  <span class="puntos {% if p.observacion.puntos_asignados > 0 %}positivo{% elif p.observacion.puntos_asignados < 0 %}negativo{% endif %}">
+                    {{ p.observacion.puntos_asignados }}
+                  </span>
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+              <td>
+                {% if p.puede_registrar %}
+                  <form method="POST" class="form-asistencia">
+                    {% csrf_token %}
+                    <input type="hidden" name="inscripcion_id" value="{{ p.inscripcion.id }}">
+                    
+                    <select name="asistencia" required>
+                      <option value="">Seleccionar...</option>
+                      <option value="presente">✅ Asistió</option>
+                      <option value="tarde">⏰ Llegó tarde</option>
+                      <option value="ausente">❌ Ausente</option>
+                    </select>
+                    
+                    <input type="text" name="observaciones" placeholder="Observación">
+                    
+                    <button type="submit">Guardar</button>
+                  </form>
+                {% else %}
+                  <span class="texto-bloqueado">⚠️ Cerrado</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p>No hay participantes inscritos en esta jornada.</p>
+      {% endif %}
+
+      <!-- Leyenda de puntos -->
+      <div class="card info-puntos">
+        <h3>📊 Sistema de Puntos</h3>
+        <ul>
+          <li><span class="punto positivo">+10 puntos</span> - Asistió</li>
+          <li><span class="punto parcial">+5 puntos</span> - Llegó tarde</li>
+          <li><span class="punto negativo">-5 puntos</span> - Ausente sin justificación</li>
+        </ul>
+        <p class="nota">⚠️ Las observaciones solo pueden registrase durante el evento o hasta 24 horas después.</p>
+      </div>
+
+      <a href="{% url 'organizador_creacion_jornadas' %}" class="btn-volver">← Volver a Jornadas</a>
+
+    </div>
+  </div>
+</main>
+
+{% include 'organizador/footer.html' %}
+
+<style>
+.cupo-info {
+    background-color: #e6fffa;
+    border: 1px solid #38b2ac;
+    border-radius: 8px;
+    padding: 1rem;
+    margin: 1rem 0;
+}
+.tabla-participantes {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+    font-size: 0.9rem;
+}
+.tabla-participantes th, .tabla-participantes td {
+    border-bottom: 1px solid #ddd;
+    padding: 8px;
+    text-align: left;
+}
+.tabla-participantes th {
+    background-color: #f5f5f5;
+    font-weight: 600;
+}
+.form-asistencia {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+.form-asistencia select, .form-asistencia input {
+    padding: 5px;
+    border-radius: 4px;
+    border: 1px solid #ddd;
+    font-size: 0.85rem;
+}
+.form-asistencia button {
+    padding: 5px 10px;
+    background-color: #38a169;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+.badge {
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: bold;
+}
+.badge-presente { background-color: #c6f6d5; color: #22543d; }
+.badge-llegada_tarde { background-color: #feebc8; color: #744210; }
+.badge-ausente_justificado { background-color: #e2e8f0; color: #2d3748; }
+.badge-ausente_sin_justificar { background-color: #fed7d7; color: #742a2a; }
+.badge-pendiente { background-color: #fef3c7; color: #92400e; }
+.puntos {
+    font-weight: bold;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+.puntos.positivo { background-color: #c6f6d5; color: #22543d; }
+.puntos.negativo { background-color: #fed7d7; color: #742a2a; }
+.info-puntos {
+    background-color: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    margin-top: 20px;
+}
+.info-puntos ul {
+    list-style: none;
+    padding: 0;
+}
+.info-puntos li {
+    margin: 8px 0;
+}
+.punto {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: bold;
+}
+.punto.positivo { background-color: #c6f6d5; color: #22543d; }
+.punto.parcial { background-color: #feebc8; color: #744210; }
+.punto.negativo { background-color: #fed7d7; color: #742a2a; }
+.nota {
+    font-size: 0.85rem;
+    color: #e53e3e;
+    margin-top: 10px;
+}
+.texto-bloqueado {
+    color: #e53e3e;
+    font-size: 0.85rem;
+}
+.btn-volver {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 10px 20px;
+    background-color: #4a5568;
+    color: white;
+    text-decoration: none;
+    border-radius: 6px;
+}
+.btn-volver:hover {
+    background-color: #2d3748;
+}
+</style>
+
+{% endblock %}

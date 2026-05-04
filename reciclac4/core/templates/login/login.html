@@ -1,0 +1,770 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar sesión - RC4</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        // 1. Detect system preference + load saved preference
+        (function() {
+            const savedTheme = localStorage.getItem('theme');
+            const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            
+            let theme = savedTheme || (systemDark ? 'dark' : 'light');
+            
+            document.documentElement.setAttribute('data-theme', theme);
+            updateToggleIcon(theme);
+        })();
+
+        // 2. Toggle function
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme');
+            const newTheme = current === 'dark' ? 'light' : 'dark';
+            
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateToggleIcon(newTheme);
+        }
+
+        function updateToggleIcon(theme) {
+            const btn = document.querySelector('.theme-toggle-login');
+            if (btn) {
+                const sun = btn.querySelector('.sun');
+                const moon = btn.querySelector('.moon');
+                if (sun && moon) {
+                    sun.style.display = theme === 'dark' ? 'block' : 'none';
+                    moon.style.display = theme === 'dark' ? 'none' : 'block';
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --primary: #2ECC71;
+            --secondary: #27AE60;
+            --green-dark: #1b4332;
+            --green-medium: #2e7d32;
+            --white: #ffffff;
+            --gray-100: #f8f9fa;
+            --gray-200: #e9ecef;
+            --gray-300: #dee2e6;
+            --gray-400: #adb5bd;
+            --gray-500: #6c757d;
+            --text-color: #1b4332;
+            --text-muted: #6c757d;
+            --input-bg: #ffffff;
+            --input-border: #ced4da;
+            --card-bg: #ffffff;
+            --border-color: #dee2e6;
+            --shadow: rgba(27, 67, 50, 0.15);
+            --msg-error-bg: #ffebee;
+            --msg-error-text: #c62828;
+            --msg-error-border: #ffcdd2;
+            --msg-success-bg: #e8f5e9;
+            --msg-success-text: #2e7d32;
+            --msg-success-border: #c8e6c9;
+        }
+
+        [data-theme="dark"] {
+            --primary: #2ECC71;
+            --secondary: #27AE60;
+            --green-dark: #2d5a3d;
+            --green-medium: #3d7a4d;
+            --white: #ffffff;
+            --gray-100: #121212;
+            --gray-200: #1e1e1e;
+            --gray-300: #2d2d2d;
+            --gray-400: #a0a0a0;
+            --gray-500: #b0b0b0;
+            --text-color: #e8e8e8;
+            --text-muted: #9e9e9e;
+            --input-bg: #1a1a1a;
+            --input-border: #3d3d3d;
+            --card-bg: #161616;
+            --border-color: #333333;
+            --shadow: rgba(0, 0, 0, 0.5);
+            --msg-error-bg: #2d1a1a;
+            --msg-error-text: #ef9a9a;
+            --msg-error-border: #c62828;
+            --msg-success-bg: #1a2d1a;
+            --msg-success-text: #a5d6a7;
+            --msg-success-border: #2e7d32;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Poppins", "Segoe UI", system-ui, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 50%, var(--green-dark) 100%);
+        }
+
+        /* Main Container - Split Design */
+        .split-container {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 950px;
+            height: 620px;
+            background: var(--card-bg);
+            border-radius: 30px;
+            box-shadow: 0 30px 80px var(--shadow);
+            overflow: hidden;
+            display: flex;
+            animation: containerAppear 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes containerAppear {
+            0% { opacity: 0; transform: scale(0.9); }
+            60% { transform: scale(1.02); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        /* Left Side - Image/Brand */
+        .image-panel {
+            width: 45%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary), var(--green-dark));
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+            position: relative;
+            overflow: hidden;
+            transition: width 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .image-panel::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 60%);
+            animation: rotate 20s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .image-content {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            color: var(--white);
+            transition: all 0.5s ease;
+        }
+
+        .image-content .big-icon {
+            font-size: 4rem;
+            margin-bottom: 15px;
+            animation: bounce 2s ease-in-out infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .image-content h2 {
+            font-size: 1.6rem;
+            margin-bottom: 8px;
+            font-weight: 800;
+        }
+
+        .image-content p {
+            font-size: 0.95rem;
+            opacity: 0.9;
+            max-width: 240px;
+        }
+
+        /* Floating icons in image panel */
+        .panel-float-icons {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+        }
+
+        .panel-icon {
+            position: absolute;
+            font-size: 2rem;
+            opacity: 0.2;
+            animation: iconFloat 8s infinite ease-in-out;
+        }
+
+        .panel-icon:nth-child(1) { top: 15%; left: 15%; animation-delay: 0s; }
+        .panel-icon:nth-child(2) { top: 70%; left: 25%; animation-delay: 1s; }
+        .panel-icon:nth-child(3) { top: 20%; right: 20%; animation-delay: 2s; }
+        .panel-icon:nth-child(4) { bottom: 25%; right: 15%; animation-delay: 3s; }
+
+        @keyframes iconFloat {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-15px) rotate(10deg); }
+        }
+
+        /* Right Side - Form */
+        .form-panel {
+            width: 55%;
+            height: 100%;
+            padding: 30px 50px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            transition: width 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            overflow: hidden;
+        }
+
+        .forms-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 5px;
+        }
+
+        .forms-wrapper::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .forms-wrapper::-webkit-scrollbar-track {
+            background: var(--gray-100);
+            border-radius: 2px;
+        }
+
+        .forms-wrapper::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 2px;
+        }
+
+        .form-title {
+            text-align: center;
+            color: var(--text-color);
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .form-subtitle {
+            text-align: center;
+            color: var(--gray-500);
+            font-size: 1rem;
+            margin-bottom: 25px;
+        }
+
+        .form-decoration {
+            width: 60px;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            margin: 0 auto 25px;
+            border-radius: 2px;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: var(--text-color);
+            font-size: 0.95rem;
+            margin-bottom: 8px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid var(--input-border);
+            border-radius: 12px;
+            font-size: 1rem;
+            background: var(--input-bg);
+            color: var(--text-color);
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: var(--card-bg);
+            box-shadow: 0 0 0 4px rgba(46, 204, 113, 0.12);
+            transform: translateY(-2px);
+        }
+
+        .form-group input::placeholder,
+        .form-group select::placeholder {
+            color: var(--gray-500);
+        }
+
+        .form-group select {
+            color: var(--text-color);
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%236c757d' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14L2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            padding-right: 40px;
+        }
+
+        [data-theme="dark"] .form-group select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%239e9e9e' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14L2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+        }
+
+        .form-group select option {
+            background: var(--card-bg);
+            color: var(--text-color);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border: none;
+            border-radius: 14px;
+            color: var(--white);
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 15px;
+            letter-spacing: 0.5px;
+            box-shadow: 0 6px 20px rgba(46, 204, 113, 0.4);
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(46, 204, 113, 0.5);
+        }
+
+        .form-link {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 0.95rem;
+            color: var(--text-color);
+            opacity: 0.8;
+        }
+
+        .form-link a {
+            color: var(--primary);
+            font-weight: 700;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .form-link a:hover {
+            color: var(--secondary);
+        }
+
+        .forgot-link {
+            display: block;
+            text-align: center;
+            margin-top: 12px;
+            font-size: 0.9rem;
+        }
+
+        .forgot-link a {
+            color: var(--gray-500);
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .forgot-link a:hover {
+            color: var(--primary);
+        }
+
+        .msg-box {
+            padding: 14px;
+            border-radius: 12px;
+            margin-bottom: 18px;
+            font-size: 0.9rem;
+            text-align: center;
+            border: 2px solid;
+            background: var(--msg-success-bg);
+            color: var(--msg-success-text);
+            border-color: var(--msg-success-border);
+        }
+
+        .msg-box.error {
+            background: var(--msg-error-bg);
+            color: var(--msg-error-text);
+            border-color: var(--msg-error-border);
+        }
+
+        /* Toggle Button - Floating */
+        .toggle-overlay {
+            position: absolute;
+            top: 50%;
+            left: 45%;
+            transform: translate(-50%, -50%);
+            z-index: 50;
+            transition: left 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .toggle-btn {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border: 4px solid var(--white);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.3rem;
+            color: var(--white);
+            cursor: pointer;
+            box-shadow: 0 5px 22px rgba(46, 204, 113, 0.6);
+            transition: all 0.3s ease;
+        }
+
+        .toggle-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 7px 30px rgba(46, 204, 113, 0.8);
+        }
+
+        /* Register Mode Styles */
+        .split-container.register-active .image-panel {
+            width: 40%;
+        }
+
+        .split-container.register-active .form-panel {
+            width: 60%;
+        }
+
+        .split-container.register-active .toggle-overlay {
+            left: 40%;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            body {
+                padding: 12px;
+                align-items: flex-start;
+                padding-top: 15px;
+            }
+
+            .split-container {
+                flex-direction: column;
+                height: auto;
+                min-height: 650px;
+                border-radius: 20px;
+            }
+
+            .image-panel {
+                width: 100% !important;
+                height: 180px;
+                padding: 20px;
+            }
+
+            .image-content h2 {
+                font-size: 1.4rem;
+            }
+
+            .image-content p {
+                display: none;
+            }
+
+            .image-content .big-icon {
+                font-size: 2.8rem;
+                margin-bottom: 8px;
+            }
+
+            .panel-float-icons {
+                display: none;
+            }
+
+            .form-panel {
+                width: 100% !important;
+                padding: 25px 30px;
+            }
+
+            .forms-wrapper {
+                overflow: visible;
+            }
+
+            .toggle-overlay {
+                display: none;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .form-title {
+                font-size: 1.5rem;
+            }
+
+            .form-group {
+                margin-bottom: 14px;
+            }
+
+            .theme-toggle-login {
+                top: 15px;
+                right: 15px;
+            }
+        }
+
+        /* Theme Toggle Button - Login Page */
+        .theme-toggle-login {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 2px solid var(--border-color);
+            background: var(--card-bg);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            color: var(--text-color);
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+
+        [data-theme="dark"] .theme-toggle-login {
+            border-color: var(--gray-400);
+        }
+
+        .theme-toggle-login:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            transform: scale(1.1);
+        }
+
+        .theme-toggle-login .sun { display: none; }
+        .theme-toggle-login .moon { display: block; }
+        [data-theme="dark"] .theme-toggle-login .sun { display: block; }
+        [data-theme="dark"] .theme-toggle-login .moon { display: none; }
+    </style>
+</head>
+<body>
+
+    <!-- Split Container -->
+    <div class="split-container" id="splitContainer">
+        
+        <!-- Theme Toggle -->
+        <button class="theme-toggle-login" onclick="toggleTheme()" title="Cambiar modo">
+            <span class="sun">☀️</span>
+            <span class="moon">🌙</span>
+        </button>
+        
+        <!-- Left Image Panel -->
+        <div class="image-panel">
+            <div class="panel-float-icons">
+                <div class="panel-icon">♻️</div>
+                <div class="panel-icon">🌱</div>
+                <div class="panel-icon">♻️</div>
+                <div class="panel-icon">🌿</div>
+            </div>
+            
+            <div class="image-content" id="imageContent">
+                <div class="big-icon">♻️</div>
+                <h2 id="imageTitle">Recicla Comuna 4</h2>
+                <p id="imageText">Únete a nuestra comunidad y transforma tu barrio en un lugar más limpio y sostenible.</p>
+            </div>
+        </div>
+
+        <!-- Toggle Button -->
+        <div class="toggle-overlay" id="toggleOverlay">
+            <div class="toggle-btn" onclick="toggleMode()">⇄</div>
+        </div>
+
+        <!-- Right Form Panel -->
+        <div class="form-panel">
+            <div class="forms-wrapper">
+                <!-- Login Form -->
+                <div id="loginForm">
+                <h2 class="form-title">Bienvenido</h2>
+                <p class="form-subtitle">Ingresa a tu cuenta</p>
+                <div class="form-decoration"></div>
+
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="msg-box {% if message.tags == 'error' %}error{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <div class="form-group">
+                        <label>Correo</label>
+                        <input type="email" name="correo" required placeholder="correo@ejemplo.com">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Contraseña</label>
+                        <input type="password" name="contrasena" required placeholder="••••••••">
+                    </div>
+
+                    <button type="submit" class="submit-btn">Iniciar Sesión</button>
+
+                    <p class="forgot-link">
+                        <a href="{% url 'password_reset_request' %}">¿Olvidaste tu contraseña?</a>
+                    </p>
+
+                    <p class="form-link">
+                        ¿No tienes cuenta? <a href="#" onclick="toggleMode(); return false;">Crear cuenta</a>
+                    </p>
+                </form>
+            </div>
+
+            <!-- Register Form -->
+            <div id="registerForm" style="display: none;">
+                <h2 class="form-title">Crear Cuenta</h2>
+                <p class="form-subtitle">Únete a nuestra comunidad verde</p>
+                <div class="form-decoration"></div>
+
+                <form method="POST" action="{% url 'register' %}">
+                    {% csrf_token %}
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Nombre</label>
+                            <input type="text" name="nombre" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Apellido</label>
+                            <input type="text" name="apellido" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Correo</label>
+                        <input type="email" name="correo" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Contraseña</label>
+                        <input type="password" name="contrasena" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Barrio</label>
+                        <select name="barrio" required>
+                            <option disabled selected>Selecciona un barrio</option>
+                            <option>Aranjuez</option>
+                            <option>Manrique</option>
+                            <option>Manrique Central</option>
+                            <option>Campo Valdés</option>
+                            <option>Sevilla</option>
+                            <option>La Piñuela</option>
+                            <option>Las Grutas</option>
+                            <option>El Raizal</option>
+                            <option>El Diamante</option>
+                            <option>Moravia</option>
+                            <option>Campo Amor</option>
+                            <option>San José</option>
+                            <option>San Pedro</option>
+                            <option>El Poblado</option>
+                            <option>La Esperanza</option>
+                            <option>Villa Verde</option>
+                            <option>La Honda</option>
+                            <option>Santa Cruz</option>
+                            <option>La Isla</option>
+                            <option>El Chorrillo</option>
+                            <option>Los Buenos</option>
+                            <option>Palacio de los Deportes</option>
+                            <option>La América</option>
+                            <option>Estadio</option>
+                            <option>San Javier</option>
+                            <option>Valencia</option>
+                            <option>La Liliana</option>
+                            <option>Astillero</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Rol</label>
+                        <select name="rol" required>
+                            <option value="residente">Residente</option>
+                            <option value="organizador">Organizador</option>
+                            <option value="administrador">Administrador</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="submit-btn">Crear Cuenta</button>
+
+                    <p class="form-link">
+                        ¿Ya tienes cuenta? <a href="#" onclick="toggleMode(); return false;">Iniciar sesión</a>
+                    </p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Check for saved theme preference
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        if (savedTheme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        }
+
+        // Toggle theme function
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+        }
+
+        function toggleMode() {
+            const container = document.getElementById('splitContainer');
+            const loginForm = document.getElementById('loginForm');
+            const registerForm = document.getElementById('registerForm');
+            const imageTitle = document.getElementById('imageTitle');
+            const imageText = document.getElementById('imageText');
+            
+            container.classList.toggle('register-active');
+            
+            if (container.classList.contains('register-active')) {
+                loginForm.style.display = 'none';
+                registerForm.style.display = 'block';
+                imageTitle.textContent = '¡Regístrate!';
+                imageText.textContent = 'Sé parte del cambio y ayuda a tu comunidad a reciclarr mejor.';
+            } else {
+                loginForm.style.display = 'block';
+                registerForm.style.display = 'none';
+                imageTitle.textContent = 'Recicla Comuna 4';
+                imageText.textContent = 'Únete a nuestra comunidad y transforma tu barrio en un lugar más limpio y sostenible.';
+            }
+        }
+    </script>
+
+</body>
+</html>

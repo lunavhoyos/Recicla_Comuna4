@@ -1,0 +1,428 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <title>{% block titulo %}{% endblock %}</title>
+    {% block cabeza_extra %}{% endblock %}
+    
+    <script>
+    // 1. Función para aplicar el tema
+    function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+    }
+
+    // 2. Lógica de carga inicial (Inmediata)
+    (function() {
+        const savedTheme = localStorage.getItem('theme');
+        const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        
+        // Prioridad: 1. Preferencia guardada, 2. Sistema operativo, 3. Light por defecto
+        const initialTheme = savedTheme || (systemDark ? 'dark' : 'light');
+        
+        applyTheme(initialTheme);
+    })();
+
+    // 3. Función para el botón (Toggle)
+    function toggleTheme() {
+        const current = document.documentElement.getAttribute('data-theme');
+        const newTheme = current === 'dark' ? 'light' : 'dark';
+        
+        applyTheme(newTheme);
+        localStorage.setItem('theme', newTheme);
+    }
+</script>
+
+    
+    <style>
+        :root {
+            --primary: #2ECC71;
+            --secondary: #27AE60;
+            --dark: #1E5631;
+            --light: #D5F5E3;
+            --muted: #586466;
+            --radius: 14px;
+            --bg-1: #eaf9f8;
+            --bg-2: #eef9ec;
+            --accent: #F1C40F;
+            --bg-body: #ffffff;
+            --bg-card: #ffffff;
+            --text-main: #111827;     /* Negro/gris muy oscuro para máximo contraste en tema claro */
+            --text-muted: #6b7280;    /* Gris medio para texto secundario */
+            --text-primary: #111827;  /* Texto principal (headers) */
+            --text-secondary: #4b5563; /* Texto secundario */
+            --border-color: #e5e7eb;  /* Borde claro */
+            --shadow: rgba(0, 0, 0, 0.08);
+            --sidebar-bg: linear-gradient(180deg,#fff,#f7fff7);
+            --header-bg: rgba(255,255,255,0.95);
+        }
+
+        [data-theme="dark"] {
+            --bg-body: #121212;
+            --bg-card: #1e1e1e;
+            --text-main: #e2e8f0;
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border-color: #333333;
+            --shadow: rgba(0, 0, 0, 0.3);
+            --sidebar-bg: linear-gradient(180deg,#1e1e1e,#121212);
+            --header-bg: rgba(30, 30, 30, 0.95);
+            --bg-1: #1e1e1e;
+            --bg-2: #252525;
+            --light: #1a1f2e;
+        }
+
+        *, *:before, *:after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+        }
+        
+        html, body {
+            font-family: 'Poppins', sans-serif;
+            line-height: 1.5;
+            color: var(--text-main);
+            background: var(--bg-body);
+        }
+
+        .card, .container, .wrapper, .content, .panel, .left-panel,
+        .menu-lateral, .menu-superior,
+        .tabla-jornadas, .table-modern, .table-container,
+        .btn, .btn-action, .btn-modificar, .btn-cancelar,
+        .change-photo-btn, .points-card, .cupo-info, .jornada-card,
+        .sidebar, header, footer,
+        input, select, textarea {
+            background-color: var(--bg-card) !important;
+            color: var(--text-main) !important;
+        }
+
+        h1, h2, h3, h4, h5, h6, label, td, th {
+            color: var(--text-main) !important;
+        }
+
+        input, select, textarea {
+            border-color: var(--border-color) !important;
+        }
+
+        .card, .panel, .left-panel, .jornada-card, .menu-lateral {
+            box-shadow: 0 4px 15px var(--shadow) !important;
+        }
+
+        .theme-toggle {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 2px solid var(--border-color);
+            background: var(--bg-card);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            color: var(--text-main);
+            transition: all 0.3s;
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+
+        .theme-toggle:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            transform: scale(1.1);
+        }
+
+        .theme-toggle .sun-icon { display: block; }
+        .theme-toggle .moon-icon { display: none; }
+
+        [data-theme="dark"] .theme-toggle .sun-icon { display: none; }
+        [data-theme="dark"] .theme-toggle .moon-icon { display: block; }
+
+        header {
+            position: fixed; top:0; left:0; right:0; height:72px;
+            display:flex; align-items:center; justify-content:space-between;
+            padding:0 20px; 
+            background: var(--header-bg);
+            box-shadow: 0 4px 12px var(--shadow); 
+            z-index:1200;
+            transition: background 0.3s ease, box-shadow 0.3s ease;
+        }
+        .header-left { display:flex; align-items:center; gap:12px; }
+        .hamburger { font-size: 22px; background: transparent; border: none; cursor:pointer; padding:8px; border-radius:10px; color: var(--text-main); }
+        .hamburger:hover { background: rgba(46,160,90,0.1); transform: translateY(-2px); }
+        .logo { display:flex; align-items:center; gap:10px; font-weight:700; color: var(--text-main); font-size:18px; }
+        .logo span { color: var(--primary); }
+        .header-right { display:flex; align-items:center; gap:12px; }
+
+        /* Toggle button styles */
+        .theme-toggle {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 2px solid var(--border-color);
+            background: var(--bg-card);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            color: var(--text-main);
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+
+        .theme-toggle:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            transform: scale(1.1);
+        }
+
+        .theme-toggle .sun-icon { display: block; }
+        .theme-toggle .moon-icon { display: none; }
+
+        [data-theme="dark"] .theme-toggle .sun-icon { display: none; }
+        [data-theme="dark"] .theme-toggle .moon-icon { display: block; }
+
+        /* Override global para colores hardcodeados */
+        body, .card, .feature-card, .step, .testimonial-card, .form-container, .panel, .left-panel, .menu-lateral, .menu-superior, .tabla-jornadas, .table-modern, .btn, .btn-action, .btn-modificar, .change-photo-btn, .points-card, .cupo-info, .jornada-card {
+            background-color: var(--bg-card) !important;
+        }
+        
+        .card, .feature-card, .step, .testimonial-card, .form-container, .panel, .left-panel, .menu-lateral, .menu-superior, .tabla-jornadas, .table-modern, .btn, .btn-action, .btn-modificar, .change-photo-btn, .points-card, .cupo-info, .jornada-card {
+            color: var(--text-main);
+        }
+
+        h1, h2, h3, h4, h5, h6, p, span, div, label, td, th {
+            color: var(--text-main) !important;
+        }
+
+        .tabla-jornadas th, .tabla-jornadas td, input, select, textarea {
+            border-color: var(--border-color) !important;
+        }
+
+        .card, .feature-card, .step, .testimonial-card, .form-container, .left-panel, .jornada-card {
+            box-shadow: 0 4px 15px var(--shadow) !important;
+        }
+        
+        /* Theme Toggle Button */
+        .theme-toggle {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 2px solid var(--border-color);
+            background: var(--bg-card);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            color: var(--text-main);
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+        .theme-toggle:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            transform: scale(1.1);
+        }
+        .theme-toggle .sun { display: none; }
+        .theme-toggle .moon { display: block; }
+        [data-theme="dark"] .theme-toggle .sun { display: block; }
+        [data-theme="dark"] .theme-toggle .moon { display: none; }
+
+        .btn-profile { display:flex; align-items:center; gap:6px; background: var(--primary); color:white; padding:6px 14px; border-radius:22px; font-weight:600; font-size:0.95rem; text-decoration:none; transition: transform 0.18s, background 0.18s; }
+        .btn-profile:hover { transform: translateY(-2px); background: var(--secondary); }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed; top:72px; left:0; height: calc(100vh - 72px);
+            width:260px; 
+            background: var(--sidebar-bg);
+            box-shadow: 6px 0 30px var(--shadow); 
+            transform: translateX(-100%);
+            transition: transform 0.32s ease, background 0.3s ease; 
+            z-index: 1400; padding:20px; overflow-y:auto;
+        }
+        .sidebar.active { transform: translateX(0); }
+        .sidebar .close { display:flex; justify-content:flex-end; margin-bottom:10px; }
+        .sidebar .close button { background: transparent; border: none; font-size:24px; cursor:pointer; color: var(--text-muted); }
+        .sidebar ul { list-style:none; padding:0; margin-top:6px; }
+        .sidebar li { margin:12px 0; }
+        .sidebar a { display:block; padding:12px 16px; border-radius:10px; text-decoration:none; color: var(--text-main); font-weight:500; transition: all 0.2s; }
+        .sidebar a:hover { background: var(--light); color: var(--primary); }
+        .submenu { display:none; padding-left:20px; }
+        .submenu.active { display:block; }
+        .submenu-parent.active .submenu { display:block; }
+        .submenu-parent > a::after { content:' ▼'; font-size:0.7rem; }
+        .submenu-parent.active > a::after { content:' ▲'; }
+
+        /* Main Content */
+        .main-content {
+            margin-top:72px;
+            padding: 24px;
+            min-height: calc(100vh - 72px);
+            transition: background 0.3s ease;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 24px;
+            box-shadow: 0 4px 16px var(--shadow);
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 12px 24px;
+            border-radius: var(--radius);
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            color: white;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(46, 204, 113, 0.4);
+        }
+
+        /* Form Elements */
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius);
+            background: var(--bg-card);
+            color: var(--text-main);
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(46, 204, 113, 0.15);
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            overflow: hidden;
+        }
+        th, td {
+            padding: 14px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+        th {
+            background: var(--bg-1);
+            color: var(--text-main);
+            font-weight: 600;
+        }
+        tr:hover td {
+            background: var(--bg-2);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    {% block cuerpo %}{% endblock %}
+
+    <script>
+        // Theme Toggle Functionality
+        const themeToggle = document.getElementById('themeToggle');
+        
+        // Check for saved theme preference or default to light
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        if (savedTheme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        }
+
+        // Toggle theme on button click
+        if (themeToggle) {
+            themeToggle.addEventListener('click', () => {
+                const currentTheme = document.documentElement.getAttribute('data-theme');
+                const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                
+                document.documentElement.setAttribute('data-theme', newTheme);
+                localStorage.setItem('theme', newTheme);
+            });
+        }
+
+        // Sidebar functionality
+        const openSidebarBtn = document.getElementById('openSidebar');
+        const closeSidebarBtn = document.getElementById('closeSidebar');
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('mainContent');
+
+        function openSidebar() {
+            sidebar.classList.add('active');
+            if(mainContent) mainContent.style.transform = 'translateX(260px)';
+        }
+        function closeSidebar() {
+            sidebar.classList.remove('active');
+            if(mainContent) mainContent.style.transform = 'translateX(0)';
+        }
+
+        if(openSidebarBtn) {
+            openSidebarBtn.addEventListener('click', () => {
+                if(sidebar.classList.contains('active')) closeSidebar();
+                else openSidebar();
+            });
+        }
+
+        if(closeSidebarBtn) closeSidebarBtn.addEventListener('click', closeSidebar);
+
+        // Submenu toggle
+        document.querySelectorAll('.submenu-toggle').forEach(toggle => {
+            toggle.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                toggle.parentElement.classList.toggle('active');
+            });
+        });
+
+        // Close sidebar on link click
+        if(sidebar) {
+            sidebar.querySelectorAll('a').forEach(a => {
+                if(!a.classList.contains('submenu-toggle')) {
+                    a.addEventListener('click', closeSidebar);
+                }
+            });
+        }
+
+        // Close on Escape
+        document.addEventListener('keydown', (e) => {
+            if(e.key === 'Escape' && sidebar && sidebar.classList.contains('active')) closeSidebar();
+        });
+
+        // Close submenus when clicking outside
+        document.addEventListener('click', (e) => {
+            document.querySelectorAll('.submenu.active').forEach(sm => {
+                if (!sm.parentElement.contains(e.target)) {
+                    sm.classList.remove('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

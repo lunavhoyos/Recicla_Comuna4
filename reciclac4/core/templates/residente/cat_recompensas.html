@@ -1,0 +1,427 @@
+{% extends "residente/base.html" %}
+{% load static %}
+{% block titulo %}Recicla Comuna 4 — Canje de Recompensas{% endblock %}
+
+{% block cabeza_extra %}
+  <link rel="stylesheet" href="{% static 'residente/css/estilos recompensa.css' %}">
+{% endblock %}
+
+{% block cuerpo %}
+{% include 'residente/header.html' %}
+
+
+<!-- Contenido -->
+<main class="page-container" id="mainContent">
+  <section class="catalogo-section">
+    <canvas id="bgCanvas"></canvas>
+
+    <h1 class="main-title">🎁 Catálogo de Recompensas</h1>
+    <p class="main-desc">Acumula puntos con tus acciones de reciclaje y cámbialos por recompensas ecológicas.</p>
+    
+    <div style="text-align:center;">
+        <div class="points-display">
+            <i class="fas fa-coins"></i>
+            <span id="puntos-usuario">350</span> puntos disponibles
+        </div>
+    </div>
+
+
+<!-- Mensaje de canje -->
+  
+
+    <!-- 🔍 Filtros -->
+    <div class="catalogo-filtros">
+      <input type="text" id="searchInput" placeholder="Buscar recompensa..." aria-label="Buscar recompensa">
+      <select id="filterCategoria" aria-label="Filtrar por categoría">
+        <option value="all">Todas las categorías</option>
+      </select>
+      <button id="btn-reset-filtros" class="btn-reset" aria-label="Restablecer filtros">Restablecer</button>
+    </div>
+
+    <!-- ✅ Mensaje de canje arriba -->
+<div id="mensaje-canje" style="display:none;" class="alert text-center"></div>
+    <!-- Resumen de canje -->
+    <div class="card mt-4 mb-4" id="resumen-card">
+      <div class="card-header">
+        <i class="fas fa-check-circle me-2"></i> Resumen de Canje
+      </div>
+      <div class="card-body">
+        <p class="card-text">Selecciona una recompensa para ver el resumen aquí.</p>
+        <div id="resumen-content" class="d-none">
+          <p><strong>Recompensa seleccionada:</strong> <span id="resumen-recompensa">-</span></p>
+          <p><strong>Puntos a utilizar:</strong> <span id="resumen-puntos">0</span></p>
+          <p><strong>Puntos restantes:</strong> <span id="resumen-restantes">0</span></p>
+          <button class="btn btn-canje w-100" id="btn-confirmar" aria-label="Confirmar canje">
+            <i class="fas fa-check me-2"></i>Confirmar Canje
+          </button>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Historial de canjes -->
+    <div class="card mt-4 mb-4" id="historial-card">
+      <div class="card-header">
+        <i class="fas fa-history me-2"></i> Mi Historial de Canjes
+        <button id="btn-toggle-historial" class="btn btn-sm btn-outline-secondary float-end">Ver/Ocultar</button>
+      </div>
+      <div class="card-body" id="historial-body" style="display:none;">
+        <div id="historial-lista"></div>
+      </div>
+    </div>
+
+    <!-- Catálogo -->
+    <div class="catalogo" id="catalogo">
+      <!-- Reward cards will be rendered dynamically via JS -->
+    </div>
+  </section>
+</main>
+
+
+{% include 'residente/footer.html' %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// ================== JS ==================
+const API_URL = "/api/recompensas/";
+let usuarioActual = { puntos: 350 };
+let recompensaSeleccionada = null;
+let recompensasData = [];
+let categoriasActivas = [];
+
+// LocalStorage key for filters
+const FILTER_STORAGE_KEY = 'reciclac4_filtros';
+
+function loadFilters() {
+    const stored = localStorage.getItem(FILTER_STORAGE_KEY);
+    if (stored) {
+        try {
+            return JSON.parse(stored);
+        } catch (e) {
+            return { busqueda: '', categoria: 'all' };
+        }
+    }
+    return { busqueda: '', categoria: 'all' };
+}
+
+function saveFilters() {
+    const filters = {
+        busqueda: document.getElementById('searchInput')?.value || '',
+        categoria: document.getElementById('filterCategoria')?.value || 'all'
+    };
+    localStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(filters));
+}
+
+function clearFilters() {
+    localStorage.removeItem(FILTER_STORAGE_KEY);
+    if (document.getElementById('searchInput')) {
+        document.getElementById('searchInput').value = '';
+    }
+    if (document.getElementById('filterCategoria')) {
+        document.getElementById('filterCategoria').value = 'all';
+    }
+    filtrarCatalogo();
+}
+
+// Fetch rewards from API
+async function fetchRecompensas() {
+    try {
+        const response = await fetch(API_URL);
+        if (!response.ok) throw new Error('Network error');
+        const data = await response.json();
+        recompensasData = data.recompensas;
+        categoriasActivas = data.categorias;
+        
+        if (data.puntos_usuario !== undefined) {
+            usuarioActual.puntos = data.puntos_usuario;
+            const puntosDisplay = document.querySelector('.points-display');
+            if (puntosDisplay) {
+                puntosDisplay.innerHTML = `<i class="fas fa-coins"></i> ${usuarioActual.puntos} puntos disponibles`;
+            }
+        }
+        
+        renderCategorias();
+        renderRecompensas();
+        aplicarFiltrosPersistidos();
+    } catch (error) {
+        console.error('Error fetching recompensas:', error);
+        showToast('Error al cargar recompensas', 'danger');
+    }
+}
+
+function renderCategorias() {
+    const select = document.getElementById('filterCategoria');
+    if (!select) return;
+    
+    const currentValue = select.value;
+    select.innerHTML = '<option value="all">Todas las categorías</option>';
+    
+    categoriasActivas.forEach(cat => {
+        const option = document.createElement('option');
+        option.value = cat;
+        option.textContent = cat;
+        select.appendChild(option);
+    });
+    
+    select.value = currentValue;
+}
+
+function renderRecompensas() {
+    const catalogo = document.getElementById('catalogo');
+    if (!catalogo) return;
+    
+    catalogo.innerHTML = '';
+    
+    if (recompensasData.length === 0) {
+        catalogo.innerHTML = '<p class="text-center">No hay recompensas disponibles.</p>';
+        return;
+    }
+    
+    recompensasData.forEach((r, index) => {
+        const estadoClass = r.activa ? 'estado-activa' : 'estado-inactiva';
+        const estadoText = r.activa ? 'Activa' : 'Inactiva';
+        const btnClass = r.activa ? '' : 'disabled';
+        const btnText = r.activa ? 'Seleccionar' : 'No disponible';
+        
+        const card = document.createElement('div');
+        card.className = 'recompensa-card-catalogo';
+        card.dataset.id = r.id;
+        card.dataset.categoria = r.categoria;
+        card.dataset.nombre = r.nombre;
+        card.dataset.puntos = r.puntos;
+        card.dataset.activa = r.activa;
+        
+        const imgUrl = r.imagen_url || `https://picsum.photos/400/200?random=${index + 1}`;
+        
+        card.innerHTML = `
+            <img src="${imgUrl}" alt="${r.nombre}">
+            <div class="recompensa-body">
+                <h3 class="recompensa-title">${r.nombre}</h3>
+                <p class="recompensa-desc">${r.descripcion || ''}</p>
+                <div class="recompensa-meta">
+                    <span><i class="fas fa-tag"></i> ${r.categoria}</span>
+                    <span><i class="fas fa-coins"></i> ${r.puntos} pts</span>
+                    <span><i class="fas fa-cubes"></i> ${r.stock} unidades</span>
+                    <span class="${estadoClass}"><i class="fas fa${r.activa ? '-check' : '-times'}-circle"></i> ${estadoText}</span>
+                </div>
+                <button class="btn-canjear ${btnClass}" aria-label="Seleccionar ${r.nombre}" ${!r.activa ? 'disabled' : ''}>${btnText}</button>
+            </div>
+        `;
+        
+        catalogo.appendChild(card);
+    });
+}
+
+function aplicarFiltrosPersistidos() {
+    const filters = loadFilters();
+    const searchInput = document.getElementById('searchInput');
+    const filterCategoria = document.getElementById('filterCategoria');
+    
+    if (searchInput) searchInput.value = filters.busqueda;
+    if (filterCategoria) filterCategoria.value = filters.categoria;
+    
+    filtrarCatalogo();
+}
+
+// Sidebar
+const openSidebarBtn = document.getElementById("openSidebar");
+const closeSidebarBtn = document.getElementById("closeSidebar");
+const sidebar = document.getElementById("sidebar");
+
+if (openSidebarBtn && closeSidebarBtn && sidebar) {
+  openSidebarBtn.addEventListener("click", () => sidebar.classList.add("active"));
+  closeSidebarBtn.addEventListener("click", () => sidebar.classList.remove("active"));
+}
+
+// Toast
+function showToast(msg, type = "info") {
+  const toast = document.createElement("div");
+  toast.className = `toast align-items-center text-bg-${type} border-0 show position-fixed bottom-0 end-0 m-3`;
+  toast.role = "alert";
+  toast.innerHTML = `
+    <div class="d-flex">
+      <div class="toast-body">${msg}</div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>`;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 4000);
+}
+
+// Selección de recompensa
+function seleccionarRecompensa(card) {
+  const activa = card.dataset.activa === 'true';
+  if (!activa) {
+    showToast("❌ Esta recompensa no está disponible.", "danger");
+    return;
+  }
+  
+  const id = parseInt(card.dataset.id);
+  const puntos = parseInt(card.dataset.puntos);
+  const nombre = card.dataset.nombre;
+
+  if (puntos > usuarioActual.puntos) {
+    showToast("❌ No tienes puntos suficientes.", "danger");
+    return;
+  }
+
+  document.querySelectorAll(".recompensa-card-catalogo").forEach(c => c.classList.remove("selected"));
+  card.classList.add("selected");
+
+  recompensaSeleccionada = { id, nombre, puntos };
+
+  document.getElementById("resumen-content").classList.remove("d-none");
+  document.getElementById("resumen-recompensa").textContent = nombre;
+  document.getElementById("resumen-puntos").textContent = puntos;
+  document.getElementById("resumen-restantes").textContent = usuarioActual.puntos - puntos;
+}
+
+// Confirmar canje
+document.getElementById("btn-confirmar")?.addEventListener("click", async () => {
+  if (!recompensaSeleccionada) {
+    showToast("⚠️ Selecciona una recompensa primero.", "warning");
+    return;
+  }
+
+  try {
+    const response = await fetch("/api/crear-canje/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recompensa_id: recompensaSeleccionada.id })
+    });
+    const result = await response.json();
+    
+    if (response.ok) {
+        usuarioActual.puntos -= recompensaSeleccionada.puntos;
+        showToast(`🎉 Canje realizado: ${recompensaSeleccionada.nombre}`, "success");
+
+        document.querySelector(".points-display").innerHTML =
+            `<i class="fas fa-coins me-2"></i> ${usuarioActual.puntos} puntos disponibles`;
+
+        const mensaje = document.getElementById("mensaje-canje");
+        mensaje.textContent = `✅ Canje exitoso: ${recompensaSeleccionada.nombre}`;
+        mensaje.className = "success";
+        mensaje.style.display = "block";
+        mensaje.style.opacity = "1";
+
+        setTimeout(() => {
+            mensaje.style.opacity = "0";
+            setTimeout(() => mensaje.style.display = "none", 500);
+        }, 4000);
+        
+        fetchRecompensas();
+        fetchHistorial();
+    } else {
+        showToast("❌ " + (result.error || "Error al procesar canje"), "danger");
+    }
+  } catch (error) {
+    showToast("❌ Error de conexión", "danger");
+  }
+
+  document.querySelectorAll(".recompensa-card-catalogo").forEach(c => c.classList.remove("selected"));
+  recompensaSeleccionada = null;
+  document.getElementById("resumen-content").classList.add("d-none");
+});
+
+
+// Filtros
+document.getElementById("searchInput")?.addEventListener("input", () => {
+    saveFilters();
+    filtrarCatalogo();
+});
+document.getElementById("filterCategoria")?.addEventListener("change", () => {
+    saveFilters();
+    filtrarCatalogo();
+});
+document.getElementById("btn-reset-filtros")?.addEventListener("click", clearFilters);
+
+function filtrarCatalogo() {
+  const busqueda = document.getElementById("searchInput")?.value.toLowerCase() || '';
+  const categoria = document.getElementById("filterCategoria")?.value || 'all';
+
+  document.querySelectorAll(".recompensa-card-catalogo").forEach(card => {
+    const nombre = card.dataset.nombre.toLowerCase();
+    const cat = card.dataset.categoria;
+    const activa = card.dataset.activa === 'true';
+
+    const coincideBusqueda = nombre.includes(busqueda);
+    const coincideCategoria = (categoria === "all" || cat === categoria);
+    const coincideActiva = activa;
+
+    card.style.display = coincideBusqueda && coincideCategoria && coincideActiva ? "" : "none";
+  });
+}
+
+// Selección con click
+document.addEventListener("click", e => {
+  if (e.target.classList.contains("btn-canjear") && !e.target.classList.contains("disabled")) {
+    seleccionarRecompensa(e.target.closest(".recompensa-card-catalogo"));
+  }
+});
+
+// Real-time: Poll for updates every 10 seconds
+setInterval(fetchRecompensas, 10000);
+
+// Historial
+document.getElementById("btn-toggle-historial")?.addEventListener("click", () => {
+    const body = document.getElementById("historial-body");
+    if (body.style.display === "none") {
+        body.style.display = "block";
+        fetchHistorial();
+    } else {
+        body.style.display = "none";
+    }
+});
+
+async function fetchHistorial() {
+    const lista = document.getElementById("historial-lista");
+    if (!lista) return;
+    
+    try {
+        const response = await fetch("/api/historial-canjes/");
+        if (!response.ok) throw new Error('Error');
+        const data = await response.json();
+        
+        if (data.canjes && data.canjes.length > 0) {
+            lista.innerHTML = '<table class="table table-sm"><thead><tr><th>Fecha</th><th>Recompensa</th><th>Puntos</th></tr></thead><tbody>' +
+                data.canjes.map(c => `<tr><td>${new Date(c.fecha_canje).toLocaleDateString()}</td><td>${c.recompensa_nombre}</td><td>${c.puntos_utilizados}</td></tr>`).join('') +
+                '</tbody></table>';
+        } else {
+            lista.innerHTML = '<p class="text-muted">Aún no has realizado ningún canje.</p>';
+        }
+    } catch (error) {
+        lista.innerHTML = '<p class="text-danger">Error al cargar historial.</p>';
+    }
+}
+
+// Initial load
+document.addEventListener("DOMContentLoaded", fetchRecompensas);
+
+// ================== SUBMENÚS DEL SIDEBAR ==================
+
+document.querySelectorAll('.submenu-toggle').forEach(btn => {
+  btn.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const submenu = btn.parentElement.querySelector('.submenu');
+    if (!submenu) return;
+
+    const container = btn.closest('aside, header');
+    container.querySelectorAll('.submenu').forEach(sm => {
+      if (sm !== submenu) sm.classList.remove('active');
+    });
+
+    submenu.classList.toggle('active');
+  });
+});
+
+document.addEventListener('click', e => {
+  document.querySelectorAll('aside, header').forEach(container => {
+    if (!container.contains(e.target)) {
+      container.querySelectorAll('.submenu').forEach(sm => sm.classList.remove('active'));
+    }
+  });
+});
+
+
+</script>
+{% endblock %}

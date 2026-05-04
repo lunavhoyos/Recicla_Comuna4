@@ -1,0 +1,91 @@
+/* ======================================
+   🌍 VARIABLES Y RESET
+   ====================================== */
+ * {
+   margin: 0;
+   padding: 0;
+   box-sizing: border-box;
+ }
+
+  :root {
+    --primary: #2ECC71;
+    --secondary: #27AE60;
+    --dark: #1E5631;
+    --light: white;
+    --muted: #6b7280;
+    --radius: 14px;
+    --bg-1: #eaf9f8;
+    --bg-2: #eef9ec;
+    --accent: #F1C40F;
+    --bg-body: #ffffff;
+    --bg-card: #ffffff;
+    --text-main: #111827;
+    --text-secondary: #4b5563;
+    --text-primary: #111827;
+    --border-color: #e5e7eb;
+    --shadow: rgba(0, 0, 0, 0.08);
+    --header-bg: rgba(255,255,255,0.95);
+    --accent-green: #22c55e;
+    --accent-green-dark: #16a34a;
+    --accent-green-bg: #dcfce7;
+    --btn-primary-bg: #22c55e;
+    --btn-primary-text: #ffffff;
+    --input-bg: #ffffff;
+  }
+
+  [data-theme="dark"] {
+    --bg-body: #0f1117;
+    --bg-card: #1a1f2e;
+    --text-main: #e2e8f0;
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --border-color: #2d3148;
+    --shadow: rgba(0, 0, 0, 0.3);
+    --header-bg: rgba(20, 23, 34, 0.95);
+    --bg-1: #141722;
+    --bg-2: #1a1f2e;
+    --accent-green: #22c55e;
+    --accent-green-dark: #16a34a;
+    --accent-green-bg: #0d2e1a;
+    --btn-primary-bg: #16a34a;
+    --input-bg: #1a1f2e;
+  }
+
+ /* ======================================
+    BASE
+    ====================================== */
+ body {
+   min-height: 100vh;
+   font-family: 'Poppins', sans-serif;
+   background: var(--bg-body);
+   display: flex;
+   flex-direction: column;
+   justify-content: flex-start;
+   align-items: center;
+   overflow-x: hidden;
+   color: var(--text-main);
+ }
+
+ /* ======================================
+    LAYOUT PRINCIPAL
+    ====================================== */
+ main {
+   flex: 1;
+   display: flex;
+   justify-content: center;
+   align-items: stretch;
+   width: 100%;
+   max-width: 1200px;
+   padding: 20px;
+   margin-top: 120px;
+   transition: margin-left 0.28s ease;
+ }
+
+ .wrapper {
+   display: flex;
+   flex: 1;
+   gap: 30px;
+   background: var(--bg-card);
+   border-radius: 16px;
+ }

@@ -1,0 +1,66 @@
+{% extends "residente/base.html" %}
+{% load static %}
+{% block titulo %}Detalles de la Jornada{% endblock %}
+
+{% block cabeza_extra %}
+<link rel="stylesheet" href="{% static 'residente/css/estilos_residentes.css' %}">
+<link rel="stylesheet" href="{% static 'residente/css/ver_jornada.css' %}">
+
+{% endblock %}
+{% block cuerpo %}
+
+{% include "residente/header.html" %}
+
+<main class="page-container">
+
+<div class="wrapper">
+    <h1 class="titulo">📋 Detalles de la Jornada</h1>
+
+    <div class="card jornada-card">
+        <h2 class="card-title">{{ jornada.titulo }}</h2>
+        <p class="card-text"><strong>📝 Descripción:</strong> {{ jornada.descripcion }}</p>
+        <p class="card-text"><strong>📅 Fecha:</strong> {{ jornada.fecha }}</p>
+        <p class="card-text"><strong>⏰ Hora:</strong> {{ jornada.hora }}</p>
+        <p class="card-text"><strong>🏘 Barrio:</strong> {{ jornada.barrio }}</p>
+        <p class="card-text"><strong>📍 Dirección:</strong> {{ jornada.direccion }}</p>
+        <p class="card-text"><strong>♻ Tipo de material:</strong> {{ jornada.tipo_material }}</p>
+        
+        <!-- Información del Cupo -->
+        <div class="cupo-info">
+            <p class="card-text"><strong>👥 Cupo máximo:</strong> {{ jornada.cupo_maximo }}</p>
+            <p class="card-text"><strong>✅ Cupo disponible:</strong> {{ jornada.cupo_disponible }}</p>
+            <p class="card-text"><strong>📊 Inscripciones actuales:</strong> {{ jornada.inscripciones_count }}</p>
+            <p class="card-text"><strong>📈 Porcentaje de ocupación:</strong> {{ jornada.porcentaje_ocupacion }}%</p>
+            
+            <!-- Barra de progreso -->
+            <div class="cupo-barra">
+                <div class="cupo-barra-relleno" style="width: {{ jornada.porcentaje_ocupacion }}%"></div>
+            </div>
+            
+            {% if jornada.esta_llena %}
+                <p class="cupo-lleno"><strong>⚠️ JORNADA LLENA - No hay cupos disponibles</strong></p>
+            {% endif %}
+        </div>
+        
+        <p class="card-text"><strong>📊 Estado:</strong> {{ jornada.get_estado_display }}</p>
+
+         {% if jornada.estado == "activa" %}
+              {% if usuario_inscrito %}
+                  <form method="POST" action="{% url 'cancelar_inscripcion' jornada.id_jornada %}" style="display:inline;">
+                      {% csrf_token %}
+                      <button type="submit" class="btn-cancelar" onclick="return confirm('¿Estás seguro de que deseas cancelar tu inscripción?');">Cancelar Inscripción</button>
+                  </form>
+                  <p class="ya-inscrito">✅ Ya estás inscrito en esta jornada</p>
+              {% elif jornada.esta_llena %}
+                  <button class="btn-inscribirse" disabled>Inscripción cerrada (Cupo lleno)</button>
+              {% else %}
+                  <a href="{% url 'residente_inscripcion' jornada.id_jornada %}" class="btn-inscribirse">Inscribirse</a>
+              {% endif %}
+         {% endif %}
+    </div>
+</div>
+
+</main>
+
+{% include "residente/footer.html" %}
+{% endblock %}
